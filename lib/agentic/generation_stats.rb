@@ -18,14 +18,21 @@ module Agentic
     # @return [Hash] The raw statistics from the API
     attr_reader :raw_stats
 
+    # @return [String, nil] The model that produced the generation, as the
+    #   provider reported it (an alias resolves to the dated id), nil when
+    #   the response didn't say
+    attr_reader :model
+
     # Initializes a new generation statistics object
     # @param id [String] The ID of the generation
     # @param prompt_tokens [Integer] The number of prompt tokens
     # @param completion_tokens [Integer] The number of completion tokens
     # @param total_tokens [Integer] The total number of tokens
     # @param raw_stats [Hash] The raw statistics from the API
-    def initialize(id:, prompt_tokens:, completion_tokens:, total_tokens:, raw_stats: {})
+    # @param model [String, nil] The model that produced the generation
+    def initialize(id:, prompt_tokens:, completion_tokens:, total_tokens:, raw_stats: {}, model: nil)
       @id = id
+      @model = model
       @prompt_tokens = prompt_tokens
       @completion_tokens = completion_tokens
       @total_tokens = total_tokens
@@ -54,7 +61,8 @@ module Agentic
         prompt_tokens: usage["prompt_tokens"] || 0,
         completion_tokens: usage["completion_tokens"] || 0,
         total_tokens: usage["total_tokens"] || 0,
-        raw_stats: response || {}
+        raw_stats: response || {},
+        model: response&.dig("model")
       )
     end
   end

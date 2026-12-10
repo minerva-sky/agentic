@@ -25,7 +25,7 @@ module Agentic
     # Replayed journal state: everything a resuming process needs to know
     ReplayedState = Struct.new(
       :plan_id, :status, :completed_task_ids, :failed_task_ids, :outputs, :failures, :events, :descriptions, :durations, :duration_samples, :damage,
-      :tokens, :awaiting_human, :human_answers, :declined, :path,
+      :tokens, :models, :awaiting_human, :human_answers, :declined, :path,
       keyword_init: true
     ) do
       # @param task_id [String] A task id from this journal
@@ -138,7 +138,7 @@ module Agentic
         end,
         after_task_success: chain(hooks[:after_task_success]) do |task_id:, task:, result:, duration:|
           record(:task_succeeded, task_id: task_id, description: task.description, duration: duration, output: result.output,
-            **token_fields(result))
+            **token_fields(result), **model_fields(result))
         end,
         after_task_failure: chain(hooks[:after_task_failure]) do |task_id:, task:, failure:, duration:|
           record(:task_failed, task_id: task_id, description: task.description, duration: duration,
@@ -253,6 +253,7 @@ module Agentic
         duration_samples: Hash.new { |h, k| h[k] = [] },
         damage: [],
         tokens: {},
+        models: {},
         awaiting_human: {},
         human_answers: {},
         declined: {},
@@ -299,6 +300,7 @@ module Agentic
           state.awaiting_human.delete(task_id)
           state.outputs[task_id] = entry[:output]
           state.tokens[task_id] = entry.slice(:prompt_tokens, :completion_tokens, :total_tokens) if entry.key?(:total_tokens)
+          state.models[task_id] = entry[:model] if entry[:model]
           if entry[:description] && entry[:duration]
             state.durations[entry[:description]] = entry[:duration]
             state.duration_samples[entry[:description]] << entry[:duration]
@@ -360,6 +362,17 @@ module Agentic
       return {} unless stats
 
       {prompt_tokens: stats.prompt_tokens, completion_tokens: stats.completion_tokens, total_tokens: stats.total_tokens}
+    end
+
+    # The model that answered, for a task_succeeded line. Absent when the
+    # result carries no stats or the provider didn't name the model, so a
+    # replay can tell "unknown" from any particular model.
+    # @param result [TaskResult] The task's result
+    # @return [Hash] model:, or empty
+    def model_fields(result)
+      stats = result.respond_to?(:stats) ? result.stats : nil
+      model = stats.respond_to?(:model) ? stats.model : nil
+      model ? {model: model} : {}
     end
 
     # The questions and chat state of a tool-level pause (ADR-023 point 7),

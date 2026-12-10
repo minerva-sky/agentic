@@ -65,6 +65,17 @@ RSpec.describe Agentic::GenerationStats do
       expect(stats.raw_stats).to eq(response)
     end
 
+    it "reads the model the provider reported" do
+      stats = described_class.from_response(response.merge("model" => "gpt-4o-2024-08-06"))
+      expect(stats.model).to eq("gpt-4o-2024-08-06")
+      expect(stats.to_h).not_to have_key(:model)
+    end
+
+    it "leaves the model nil when the response doesn't name one" do
+      expect(described_class.from_response(response).model).to be_nil
+      expect(described_class.from_response(nil).model).to be_nil
+    end
+
     it "handles missing or incomplete data gracefully" do
       incomplete_response = {"id" => "gen-123"}
       stats = described_class.from_response(incomplete_response)
