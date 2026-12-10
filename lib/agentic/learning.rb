@@ -101,8 +101,7 @@ module Agentic
           # String keys: PatternRecognizer reads metrics["tokens_used"], and
           # that is also the shape a JSON-reloaded record has.
           metrics = stats ? {"tokens_used" => stats.total_tokens, "prompt_tokens" => stats.prompt_tokens, "completion_tokens" => stats.completion_tokens} : {}
-          model = stats.respond_to?(:model) ? stats.model : nil
-          record.call(task_id: task_id, task: task, duration: duration, success: true, metrics: metrics, model: model)
+          record.call(task_id: task_id, task: task, duration: duration, success: true, metrics: metrics, model: stats&.model)
           hooks[:after_task_success]&.call(task_id: task_id, task: task, result: result, duration: duration)
         end,
         after_task_failure: lambda do |task_id:, task:, failure:, duration:|

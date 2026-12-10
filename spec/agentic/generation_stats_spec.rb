@@ -68,7 +68,7 @@ RSpec.describe Agentic::GenerationStats do
     it "reads the model the provider reported" do
       stats = described_class.from_response(response.merge("model" => "gpt-4o-2024-08-06"))
       expect(stats.model).to eq("gpt-4o-2024-08-06")
-      expect(stats.to_h).not_to have_key(:model)
+      expect(stats.to_h).to include(model: "gpt-4o-2024-08-06")
     end
 
     it "leaves the model nil when the response doesn't name one" do

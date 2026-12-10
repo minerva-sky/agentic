@@ -46,8 +46,9 @@ module Agentic
         id: @id,
         prompt_tokens: @prompt_tokens,
         completion_tokens: @completion_tokens,
-        total_tokens: @total_tokens
-      }
+        total_tokens: @total_tokens,
+        model: @model
+      }.compact
     end
 
     # Creates a GenerationStats object from an API response

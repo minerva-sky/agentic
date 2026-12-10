@@ -25,7 +25,7 @@ module Agentic
     # Replayed journal state: everything a resuming process needs to know
     ReplayedState = Struct.new(
       :plan_id, :status, :completed_task_ids, :failed_task_ids, :outputs, :failures, :events, :descriptions, :durations, :duration_samples, :damage,
-      :tokens, :models, :awaiting_human, :human_answers, :declined, :path,
+      :tokens, :awaiting_human, :human_answers, :declined, :path, :models,
       keyword_init: true
     ) do
       # @param task_id [String] A task id from this journal
@@ -253,11 +253,11 @@ module Agentic
         duration_samples: Hash.new { |h, k| h[k] = [] },
         damage: [],
         tokens: {},
-        models: {},
         awaiting_human: {},
         human_answers: {},
         declined: {},
-        path: File.expand_path(path)
+        path: File.expand_path(path),
+        models: {}
       )
 
       return state unless File.exist?(path)
@@ -370,8 +370,7 @@ module Agentic
     # @param result [TaskResult] The task's result
     # @return [Hash] model:, or empty
     def model_fields(result)
-      stats = result.respond_to?(:stats) ? result.stats : nil
-      model = stats.respond_to?(:model) ? stats.model : nil
+      model = result.stats&.model
       model ? {model: model} : {}
     end
 
